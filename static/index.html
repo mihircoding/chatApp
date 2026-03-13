@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Python Real-Time Chat</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; display: flex; flex-direction: column; align-items: center; padding: 20px; }
+        #chat-container { width: 100%; max-width: 500px; background: white; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); padding: 20px; }
+        #messages { height: 400px; overflow-y: auto; border: 1px solid #eee; padding: 10px; margin-bottom: 20px; display: flex; flex-direction: column; gap: 10px; }
+        .msg { padding: 8px 12px; border-radius: 15px; max-width: 80%; font-size: 0.9em; }
+        .system { align-self: center; background: #e0e0e0; font-style: italic; color: #666; }
+        .user-msg { align-self: flex-start; background: #007bff; color: white; }
+        .time { font-size: 0.7em; display: block; margin-top: 4px; opacity: 0.8; }
+        .input-area { display: flex; gap: 10px; }
+        input { flex-grow: 1; padding: 10px; border: 1px solid #ddd; border-radius: 4px; outline: none; }
+        button { padding: 10px 20px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #218838; }
+    </style>
+</head>
+<body>
+
+    <div id="chat-container">
+        <h2 style="text-align: center; color: #333;">FastAPI Chat</h2>
+        <div id="messages"></div>
+        <div class="input-area">
+            <input type="text" id="messageText" placeholder="Write a message..." autocomplete="off">
+            <button onclick="sendMessage()">Send</button>
+        </div>
+    </div>
+
+    <script>
+        // Generate a random ID so we can distinguish users in tabs
+        const client_id = "Dev_" + Math.floor(Math.random() * 1000);
+        const ws = new WebSocket(`ws://localhost:8000/ws/${client_id}`);
+
+        ws.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+            const messages = document.getElementById('messages');
+            
+            const messageDiv = document.createElement('div');
+            // Check if it's a system notification or a user message
+            messageDiv.className = data.user === "System" ? "msg system" : "msg user-msg";
+            
+            messageDiv.innerHTML = `
+                <strong>${data.user}</strong>: ${data.content}
+                <span class="time">${data.time}</span>
+            `;
+            
+            messages.appendChild(messageDiv);
+            messages.scrollTop = messages.scrollHeight; // Auto-scroll to bottom
+        };
+
+        function sendMessage() {
+            const input = document.getElementById("messageText");
+            if (input.value.trim() !== "") {
+                ws.send(input.value);
+                input.value = '';
+            }
+        }
+
+        // Allow pressing 'Enter' to send
+        document.getElementById("messageText").addEventListener("keypress", function(event) {
+            if (event.key === "Enter") {
+                sendMessage();
+            }
+        });
+    </script>
+</body>
+</html>
